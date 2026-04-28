@@ -1,0 +1,39 @@
+services:
+
+  # ── Backend: FastAPI + LangGraph ──────────────────────────────────────────
+  backend:
+    build: ./backend
+    container_name: agentic-backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    volumes:
+      - ./backend:/app
+      - faiss_data:/app/data/faiss_index
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ── Frontend: Next.js ─────────────────────────────────────────────────────
+  frontend:
+    build: ./frontend
+    container_name: agentic-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      # Browser calls the backend directly on the host port
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules   # keep container's node_modules isolated
+      - /app/.next          # keep build cache inside container
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  faiss_data:
